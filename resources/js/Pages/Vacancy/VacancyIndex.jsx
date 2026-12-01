@@ -7,7 +7,8 @@ import { Badge } from '@/Components/ui/badge';
 import VacancyAddVacancy from './Partials/VacancyAddVacancy';
 import VacancyDeleteVacancy from './Partials/VacancyDeleteVacancy';
 import { useState, useEffect} from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Printer } from 'lucide-react';
+import { Button } from '@/Components/ui/button';
 
 export default function VacancyIndex({vacancy, success}) {
 
@@ -94,6 +95,11 @@ export default function VacancyIndex({vacancy, success}) {
                 <div className="flex space-x-2 gap-2">
                     <VacancyAddVacancy vacancy={row} />
                     <VacancyDeleteVacancy vacancy={row}/>
+                    <Button asChild size="sm" variant="outline">
+                        <a href={route('vacancy.applicantListPdf', row.id)} target='_blank' rel='noreferrer'>
+                            <Printer /> Senarai Pemohon
+                        </a>
+                    </Button>
                     {/* {<PrimaryButton
                         className="px-2 py-1 text-white bg-red-500 rounded hover:bg-red-600"
                         onClick={() => handleDelete(row.id)}  

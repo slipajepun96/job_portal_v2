@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/vacancy', [VacancyController::class, 'saveVacancy'])->name('vacancy.save');
     Route::post('/vacancy/delete', [VacancyController::class, 'deleteVacancy'])->name('vacancy.delete');
     Route::post('/vacancy/{id}/update', [VacancyController::class, 'updateVacancy'])->name('vacancy.update');
+    Route::get('/vacancy/{id}/applicants/pdf', [VacancyController::class, 'applicantListPdf'])->name('vacancy.applicantListPdf');
 
     //applicationReceiver
     Route::get('/application-received', [ApplicationController::class, 'applicationReceivedIndex'])->name('applicationReceived');

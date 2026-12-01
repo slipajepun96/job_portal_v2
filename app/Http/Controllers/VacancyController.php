@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Models\Vacancy;
+use App\Models\Application;
+use Illuminate\Support\Str;
+use function Spatie\LaravelPdf\Support\pdf;
 use Illuminate\Support\Facades\Storage;
 
 class VacancyController extends Controller
@@ -133,5 +136,33 @@ class VacancyController extends Controller
             'Iklan - ' . $vacancy->vacancies_title . '.pdf',
             ['Content-Type' => 'application/pdf'],
         );
+    }
+
+    /** Printable applicant checklist for one vacancy: name, IC, application date, blank tick box. */
+    public function applicantListPdf($id)
+    {
+        $vacancy = Vacancy::findOrFail($id);
+
+        $applicants = Application::where('vacancy_uuid', $vacancy->id)
+            ->orderBy('created_at')
+            ->get()
+            ->map(function (Application $application) {
+                // Snapshot is stored as a JSON string inside the array-cast column, so it may need a second decode.
+                $snapshot = $application->application_snapshot;
+                if (is_string($snapshot)) {
+                    $snapshot = json_decode($snapshot, true);
+                }
+
+                return [
+                    'name' => $snapshot['name'] ?? '-',
+                    'ic_number' => $application->candidate_nric ?: ($snapshot['ic_number'] ?? '-'),
+                    'applied_at' => $application->created_at,
+                ];
+            });
+
+        return pdf()->view('pdf.applicant-list', [
+            'vacancy' => $vacancy,
+            'applicants' => $applicants,
+        ])->download('Senarai Pemohon - ' . Str::slug($vacancy->vacancies_title) . '.pdf');
     }
 }
