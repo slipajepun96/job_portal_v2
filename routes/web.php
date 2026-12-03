@@ -45,10 +45,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/vacancy', [VacancyController::class, 'saveVacancy'])->name('vacancy.save');
     Route::post('/vacancy/delete', [VacancyController::class, 'deleteVacancy'])->name('vacancy.delete');
     Route::post('/vacancy/{id}/update', [VacancyController::class, 'updateVacancy'])->name('vacancy.update');
+    Route::get('/vacancy/{id}/applicants', [VacancyController::class, 'applicantList'])->name('vacancy.applicantList');
     Route::get('/vacancy/{id}/applicants/pdf', [VacancyController::class, 'applicantListPdf'])->name('vacancy.applicantListPdf');
 
     //applicationReceiver
-    Route::get('/application-received', [ApplicationController::class, 'applicationReceivedIndex'])->name('applicationReceived');
+    Route::redirect('/application-received', '/vacancy')->name('applicationReceived');
     Route::get('/application-received/view/{id}', [ApplicationController::class, 'viewApplicationReceived'])->name('viewApplicationReceived');
     Route::post('/application-received/delete', [ApplicationController::class, 'deleteApplication'])->name('application.delete');
     Route::post('/application-received/{id}/comments', [ApplicationController::class, 'addComment'])->name('application.comment.add');

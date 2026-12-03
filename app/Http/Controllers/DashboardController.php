@@ -27,7 +27,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function viewApplicantList($id): Response
+    public function viewApplicantList(Request $request, $id): Response
     {
         // dd('success');
         $applications = Application::where('vacancy_uuid', $id)->get();
@@ -37,7 +37,15 @@ class DashboardController extends Controller
             'applications' => $applications,
             'vacancies' => $vacancies,
             'vacancy' => Vacancy::findOrFail($id)->makeVisible(['ai_summary', 'ai_summary_status', 'ai_summary_error', 'ai_summarized_at']),
-            'backRoute'=>"dashboard",
+            'backRoute' => $request->query('from') === 'vacancy' ? 'vacancy' : 'dashboard',
+            'success' => session('success'),
+            'error' => session('error'),
+            // ?application=<id> opens that application in the drawer.
+            'selectedApplication' => $request->query('application')
+                ? Application::with(['vacancy', 'comments.user:id,name'])
+                    ->where('vacancy_uuid', $id)
+                    ->find($request->query('application'))
+                : null,
         ]);
     }
 
@@ -50,7 +58,7 @@ class DashboardController extends Controller
             SummariseVacancyApplications::dispatch($vacancy->id);
         }
 
-        return Redirect::route('viewApplicantList', $vacancy->id);
+        return Redirect::back();
     }
 
     public function aboutUs()

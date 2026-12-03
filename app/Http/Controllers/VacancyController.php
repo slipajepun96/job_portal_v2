@@ -21,7 +21,7 @@ class VacancyController extends Controller
     public function vacancyIndex(): Response
     {
 
-        $vacancy = Vacancy::all();
+        $vacancy = Vacancy::withCount('applications')->get();
         // dd("test");
         // dd($vacancy);
         return Inertia::render('Vacancy/VacancyIndex', [
@@ -138,15 +138,59 @@ class VacancyController extends Controller
         );
     }
 
-    /** Printable applicant checklist for one vacancy: name, IC, application date, blank tick box. */
-    public function applicantListPdf($id)
+    /** Applicants of one vacancy as JSON, used by the "select who to print" dialog. */
+    public function applicantList($id)
     {
         $vacancy = Vacancy::findOrFail($id);
 
-        $applicants = Application::where('vacancy_uuid', $vacancy->id)
+        return response()->json(
+            $this->applicantsFor($vacancy)->map(fn ($a) => [
+                'id' => $a['id'],
+                'name' => $a['name'],
+                'ic_number' => $a['ic_number'],
+                'applied_at' => $a['applied_at']?->format('d/m/Y'),
+                'applied_at_ts' => $a['applied_at']?->timestamp,
+                'score' => $a['score'],
+            ])->values()
+        );
+    }
+
+    /**
+     * Printable applicant checklist for one vacancy: name, IC, application date, blank tick box.
+     * Optional ?ids[]= limits to selected applicants and is printed in that order.
+     * Optional ?show_score=1 adds the AI score column.
+     */
+    public function applicantListPdf(Request $request, $id)
+    {
+        $vacancy = Vacancy::findOrFail($id);
+
+        $ids = array_values(array_filter((array) $request->query('ids', []), 'is_string'));
+
+        $applicants = $this->applicantsFor($vacancy, $ids);
+        if ($ids) {
+            $position = array_flip($ids);
+            $applicants = $applicants->sortBy(fn ($a) => $position[$a['id']] ?? PHP_INT_MAX)->values();
+        }
+
+        return pdf()->view('pdf.applicant-list', [
+            'vacancy' => $vacancy,
+            'applicants' => $applicants,
+            'showScore' => $request->boolean('show_score'),
+        ])->download('Senarai Pemohon - ' . Str::slug($vacancy->vacancies_title) . '.pdf');
+    }
+
+    private function applicantsFor(Vacancy $vacancy, array $ids = [])
+    {
+        // Fallback scores from the vacancy-wide AI summary, for applicants without their own AI review.
+        $summaryScores = collect($vacancy->ai_summary['candidates'] ?? [])
+            ->filter(fn ($c) => isset($c['application_id'], $c['score']))
+            ->pluck('score', 'application_id');
+
+        return Application::where('vacancy_uuid', $vacancy->id)
+            ->when($ids, fn ($q) => $q->whereIn('id', $ids))
             ->orderBy('created_at')
             ->get()
-            ->map(function (Application $application) {
+            ->map(function (Application $application) use ($summaryScores) {
                 // Snapshot is stored as a JSON string inside the array-cast column, so it may need a second decode.
                 $snapshot = $application->application_snapshot;
                 if (is_string($snapshot)) {
@@ -154,15 +198,12 @@ class VacancyController extends Controller
                 }
 
                 return [
+                    'id' => $application->id,
                     'name' => $snapshot['name'] ?? '-',
                     'ic_number' => $application->candidate_nric ?: ($snapshot['ic_number'] ?? '-'),
                     'applied_at' => $application->created_at,
+                    'score' => $application->ai_review['score'] ?? $summaryScores[$application->id] ?? null,
                 ];
             });
-
-        return pdf()->view('pdf.applicant-list', [
-            'vacancy' => $vacancy,
-            'applicants' => $applicants,
-        ])->download('Senarai Pemohon - ' . Str::slug($vacancy->vacancies_title) . '.pdf');
     }
 }

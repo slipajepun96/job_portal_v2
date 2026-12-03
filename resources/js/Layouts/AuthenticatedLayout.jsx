@@ -17,7 +17,6 @@ const navItems = [
     { route: 'dashboard', label: 'Utama' },
     { route: 'user', label: 'Pengguna' },
     { route: 'vacancy', label: 'Kerja Kosong' },
-    { route: 'applicationReceived', label: 'Senarai Permohonan' },
 ];
 
 function initials(name = '') {

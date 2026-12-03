@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { Sparkles, Loader2, ChevronDown, ChevronRight, Printer } from 'lucide-react';
+import { Sparkles, Loader2, ChevronDown, ChevronRight, ChevronUp, Eye, Printer } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import Alert from '@/Components/Alert';
@@ -24,7 +24,7 @@ function List({ title, items }) {
     );
 }
 
-function CandidateRow({ candidate, rank }) {
+function CandidateRow({ candidate, rank, onView }) {
     const [open, setOpen] = useState(false);
     const rec = RECOMMENDATION[candidate.recommendation];
     const Chevron = open ? ChevronDown : ChevronRight;
@@ -62,16 +62,33 @@ function CandidateRow({ candidate, rank }) {
                         <List title="Kekuatan" items={candidate.strengths} />
                         <List title="Perkara Perlu Diberi Perhatian" items={candidate.concerns} />
                     </div>
-                    <Button asChild size="sm" variant="outline">
-                        <Link href={route('viewApplicationReceived', candidate.application_id)}>Papar Permohonan</Link>
-                    </Button>
+                    {onView ? (
+                        <Button size="sm" variant="outline" onClick={() => onView(candidate.application_id)}>
+                            <Eye /> Papar Permohonan
+                        </Button>
+                    ) : (
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={route('viewApplicationReceived', candidate.application_id)}>Papar Permohonan</Link>
+                        </Button>
+                    )}
                 </div>
             )}
         </div>
     );
 }
 
-export default function VacancyAiSummary({ vacancy, applicationCount }) {
+const HIDDEN_KEY = 'vacancyAiSummaryHidden';
+
+export default function VacancyAiSummary({ vacancy, applicationCount, onViewApplication }) {
+    // Remember the choice across vacancies and visits.
+    const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN_KEY) === '1');
+    const toggleHidden = () => {
+        setHidden((h) => {
+            localStorage.setItem(HIDDEN_KEY, h ? '0' : '1');
+            return !h;
+        });
+    };
+
     const summary = vacancy.ai_summary;
     const status = vacancy.ai_summary_status;
     const processing = status === 'processing';
@@ -99,18 +116,28 @@ export default function VacancyAiSummary({ vacancy, applicationCount }) {
 
     return (
         <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
+            <div className={`flex flex-wrap items-center justify-between gap-4 ${hidden ? '' : 'border-b border-border pb-3'}`}>
                 <div>
                     <h3 className="text-base font-semibold">Ringkasan AI: {vacancy.vacancies_title}</h3>
                     <p className="text-sm text-muted-foreground">
                         Semua permohonan dibandingkan dengan iklan jawatan.
                     </p>
                 </div>
-                <Button onClick={run} disabled={busy || applicationCount === 0} variant={summary ? 'outline' : 'default'}>
-                    {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                    {busy ? 'Sedang menyemak…' : summary ? 'Jana Semula' : 'Jana Ringkasan AI'}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    {!hidden && (
+                        <Button onClick={run} disabled={busy || applicationCount === 0} variant={summary ? 'outline' : 'default'}>
+                            {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                            {busy ? 'Sedang menyemak…' : summary ? 'Jana Semula' : 'Jana Ringkasan AI'}
+                        </Button>
+                    )}
+                    <Button variant="ghost" onClick={toggleHidden} aria-expanded={!hidden}>
+                        {hidden ? <ChevronDown /> : <ChevronUp />}
+                        {hidden ? 'Tunjuk' : 'Sembunyi'}
+                    </Button>
+                </div>
             </div>
+
+            {!hidden && (<>
 
             {processing && (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -181,7 +208,7 @@ export default function VacancyAiSummary({ vacancy, applicationCount }) {
                         <h4 className="mb-2 text-sm font-semibold">Senarai Pemohon ({summary.candidates.length}), disusun mengikut skor</h4>
                         <div className="rounded-md border border-border">
                             {summary.candidates.map((c, i) => (
-                                <CandidateRow key={c.application_id} candidate={c} rank={i + 1} />
+                                <CandidateRow key={c.application_id} candidate={c} rank={i + 1} onView={onViewApplication} />
                             ))}
                         </div>
                     </div>
@@ -192,6 +219,7 @@ export default function VacancyAiSummary({ vacancy, applicationCount }) {
                     </p>
                 </div>
             )}
+            </>)}
         </div>
     );
 }

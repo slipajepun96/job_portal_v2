@@ -56,6 +56,11 @@ class Vacancy extends Model
     /**
      * Vacancies that are currently accepting applications.
      */
+    public function applications(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Application::class, 'vacancy_uuid');
+    }
+
     public function scopeOpen($query)
     {
         return $query->where('start_date', '<=', now())->where('end_date', '>=', now());

@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import DataTable from '@/Components/DataTable';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import Alert from '@/Components/Alert';
 import { useState, useEffect} from 'react';
@@ -9,10 +9,46 @@ import { useState, useEffect} from 'react';
 import ViewApplicationReceived from './ViewApplicationReceived';
 import ApplicationDelete from './Partials/ApplicationDelete';
 import VacancyAiSummary from './Partials/VacancyAiSummary';
-import { Eye, Paperclip, Printer } from 'lucide-react';
+import { Eye, Loader2, Paperclip, Printer } from 'lucide-react';
+import ApplicationDetail from './Partials/ApplicationDetail';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { ChevronLeft } from 'lucide-react';
 
-export default function ApplicationReceivedIndex({applications, vacancies, vacancy, success, backRoute}) {
+export default function ApplicationReceivedIndex({applications, vacancies, vacancy, success, error, backRoute, selectedApplication}) {
+
+    // The drawer is driven by ?application=<id> so that comment / AI review redirects keep it open.
+    const [drawerId, setDrawerId] = useState(selectedApplication?.id ?? null);
+    const [shownApplication, setShownApplication] = useState(selectedApplication ?? null);
+    useEffect(() => {
+        if (selectedApplication) setShownApplication(selectedApplication);
+    }, [selectedApplication]);
+
+    const setApplicationParam = (id) => {
+        const url = new URL(window.location.href);
+        id ? url.searchParams.set('application', id) : url.searchParams.delete('application');
+        router.get(url.pathname + url.search, {}, {
+            preserveState: true,
+            preserveScroll: true,
+            only: ['selectedApplication'],
+        });
+    };
+
+    const openApplication = (id) => {
+        setDrawerId(id);
+        setApplicationParam(id);
+    };
+
+    const closeApplication = () => {
+        setDrawerId(null);
+        setApplicationParam(null);
+    };
+
+    const drawerLoading = drawerId && shownApplication?.id !== drawerId;
+    const drawerSnapshot = shownApplication
+        ? (typeof shownApplication.application_snapshot === 'string'
+            ? JSON.parse(shownApplication.application_snapshot)
+            : shownApplication.application_snapshot)
+        : null;
 
     const vacancyTitle = ''
 
@@ -69,11 +105,9 @@ function getVacancyTitle(vacancy_uuid)
             Cell: ({ row }) => {
                  const dataSnapshot = JSON.parse(row.application_snapshot);
                 return (
-                <div className="flex flex-wrap gap-2">
-                    <Button asChild size="sm">
-                        <Link href={route('viewApplicationReceived', row.id)}>
-                            <Eye /> Papar
-                        </Link>
+                <div className="flex w-44 flex-col gap-2 [&>*]:w-full [&>*]:justify-start">
+                    <Button size="sm" onClick={() => openApplication(row.id)}>
+                        <Eye /> Papar
                     </Button>
 
                     <Button asChild size="sm" variant="outline">
@@ -133,26 +167,29 @@ function getVacancyTitle(vacancy_uuid)
         <AuthenticatedLayout
             header={
                 <div className="flex items-center gap-2">
-                    {backRoute === 'dashboard' && (
+                    {backRoute && (
                     <Link
-                        href={route('dashboard')}
+                        href={route(backRoute)}
                         className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                         <ChevronLeft className="h-6 w-6" />
                     </Link>)}
-                    <h2>Senarai Permohonan</h2>
+                    <div>
+                        <h2>Senarai Permohonan</h2>
+                        {vacancy && <p className="mt-1 text-sm text-muted-foreground">{vacancy.vacancies_title}</p>}
+                    </div>
                 </div>
             }
         >
             <Head title="Senarai Permohonan" />
             <div className="py-8">
                 <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-                    {vacancy && <VacancyAiSummary vacancy={vacancy} applicationCount={applications.length} />}
+                    {vacancy && <VacancyAiSummary vacancy={vacancy} applicationCount={applications.length} onViewApplication={openApplication} />}
                     <div className="rounded-xl border border-border bg-card text-card-foreground shadow-sm">
                         <div className="p-6">
-                            {successMessage && (
+                            {successMessage && !drawerId && (
                                 <div className="mb-4">
-                                    <Alert type="success" message="Berjaya dipadam." />
+                                    <Alert key={success} type="success" message={success} />
                                 </div>
 
                             )}
@@ -162,6 +199,46 @@ function getVacancyTitle(vacancy_uuid)
                     </div>
                 </div>
             </div>
+
+            <Sheet open={!!drawerId} onOpenChange={(open) => !open && closeApplication()}>
+                <SheetContent className="sm:max-w-5xl">
+                    <SheetHeader>
+                        <SheetTitle>{drawerLoading ? 'Memuatkan…' : drawerSnapshot?.name ?? 'Maklumat Pemohon'}</SheetTitle>
+                        <SheetDescription>
+                            {drawerLoading ? '\u00a0' : `${shownApplication?.candidate_nric ?? ''} · ${shownApplication?.vacancy?.vacancies_title ?? ''}`}
+                        </SheetDescription>
+                        {!drawerLoading && shownApplication && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                <Button asChild size="sm" variant="outline">
+                                    <a href={route('applicationPdf', shownApplication.id)} target="_blank" rel="noreferrer">
+                                        <Printer /> Cetak
+                                    </a>
+                                </Button>
+                                {drawerSnapshot?.resume && Object.keys(drawerSnapshot.resume).length > 0 && (
+                                    <Button asChild size="sm" variant="outline">
+                                        <a href={route('application.downloadAttachment', { id: shownApplication.id })}>
+                                            <Paperclip /> Lampiran
+                                        </a>
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                    </SheetHeader>
+                    <div className="flex-1 space-y-4 overflow-y-auto bg-muted/40 p-6">
+                        {drawerLoading ? (
+                            <div className="flex justify-center py-16 text-muted-foreground">
+                                <Loader2 className="h-6 w-6 animate-spin" />
+                            </div>
+                        ) : shownApplication && (
+                            <>
+                                {success && <Alert key={success} type="success" message={success} />}
+                                {error && <Alert key={error} type="error" message={error} />}
+                                <ApplicationDetail application={shownApplication} />
+                            </>
+                        )}
+                    </div>
+                </SheetContent>
+            </Sheet>
         </AuthenticatedLayout>
     );   
 }

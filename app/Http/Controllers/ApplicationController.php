@@ -142,7 +142,7 @@ class ApplicationController extends Controller
             'comment' => $validated['comment'],
         ]);
 
-        return Redirect::route('viewApplicationReceived', $application->id)->with('success', 'Komen berjaya ditambah.');
+        return Redirect::back()->with('success', 'Komen berjaya ditambah.');
     }
 
     public function deleteComment(Request $request, $id, $commentId): RedirectResponse
@@ -151,7 +151,7 @@ class ApplicationController extends Controller
         abort_unless($comment->user_id === $request->user()->id, 403);
         $comment->delete();
 
-        return Redirect::route('viewApplicationReceived', $id)->with('success', 'Komen berjaya dipadam.');
+        return Redirect::back()->with('success', 'Komen berjaya dipadam.');
     }
 
     public function aiReview($id, ApplicationAiReviewer $reviewer): RedirectResponse
@@ -167,10 +167,10 @@ class ApplicationController extends Controller
             $application->save();
         } catch (\Throwable $e) {
             Log::error('AI review failed', ['application' => $id, 'error' => $e->getMessage()]);
-            return Redirect::route('viewApplicationReceived', $id)->with('error', 'Semakan AI gagal: ' . $e->getMessage());
+            return Redirect::back()->with('error', 'Semakan AI gagal: ' . $e->getMessage());
         }
 
-        return Redirect::route('viewApplicationReceived', $id)->with('success', 'Semakan AI selesai.');
+        return Redirect::back()->with('success', 'Semakan AI selesai.');
     }
 
     public function applicationPdf($id)
@@ -210,7 +210,7 @@ class ApplicationController extends Controller
         // dd($request->all());
         Application::findOrFail($requestd->id)->delete();
         
-        return Redirect::route('applicationReceived')->with('success', 'Vacancy deleted successfully.');
+        return Redirect::back()->with('success', 'Permohonan berjaya dipadam.');
 
          
     }

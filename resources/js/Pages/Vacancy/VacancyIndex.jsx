@@ -7,8 +7,9 @@ import { Badge } from '@/Components/ui/badge';
 import VacancyAddVacancy from './Partials/VacancyAddVacancy';
 import VacancyDeleteVacancy from './Partials/VacancyDeleteVacancy';
 import { useState, useEffect} from 'react';
-import { FileText, Printer } from 'lucide-react';
+import { ExternalLink, FileText, Users } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
+import VacancyPrintApplicants from './Partials/VacancyPrintApplicants';
 
 export default function VacancyIndex({vacancy, success}) {
 
@@ -54,17 +55,35 @@ export default function VacancyIndex({vacancy, success}) {
         },
 
         {
+            Header: 'Permohonan',
+            accessor: 'applications_count',
+            Cell: ({ row }) => (
+                <Button asChild size="sm" variant="outline">
+                    <Link href={route('viewApplicantList', { id: row.id, from: 'vacancy' })}>
+                        <Users /> {row.applications_count} permohonan
+                    </Link>
+                </Button>
+            ),
+        },
+
+        {
             Header: 'Pautan Iklan',
             accessor: ['ads_link'],
             Cell: ({ row }) => (
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap gap-2">
                     {row.ads_pdf && (
-                        <a href={route('vacancy.ads', row.id)} target='_blank' rel='noreferrer' className='flex items-center gap-1 text-sm font-medium text-primary hover:underline'>
-                            <FileText className="h-4 w-4" /> PDF Iklan
-                        </a>
+                        <Button asChild size="sm" variant="outline">
+                            <a href={route('vacancy.ads', row.id)} target='_blank' rel='noreferrer'>
+                                <FileText /> PDF Iklan
+                            </a>
+                        </Button>
                     )}
                     {row.ads_link && (
-                        <a href={row.ads_link} target='_blank' rel='noreferrer' className='break-all text-sm font-medium text-primary hover:underline'>{row.ads_link}</a>
+                        <Button asChild size="sm" variant="outline">
+                            <a href={row.ads_link} target='_blank' rel='noreferrer' title={row.ads_link}>
+                                <ExternalLink /> Pautan Iklan
+                            </a>
+                        </Button>
                     )}
                     {!row.ads_pdf && !row.ads_link && <span className="text-sm text-muted-foreground">-</span>}
                 </div>
@@ -92,14 +111,10 @@ export default function VacancyIndex({vacancy, success}) {
             Header: 'Tindakan',
             accessor: 'actions',
             Cell: ({ row }) => (
-                <div className="flex space-x-2 gap-2">
+                <div className="flex w-44 flex-col gap-2 [&>*]:w-full [&>*]:justify-start">
                     <VacancyAddVacancy vacancy={row} />
                     <VacancyDeleteVacancy vacancy={row}/>
-                    <Button asChild size="sm" variant="outline">
-                        <a href={route('vacancy.applicantListPdf', row.id)} target='_blank' rel='noreferrer'>
-                            <Printer /> Senarai Pemohon
-                        </a>
-                    </Button>
+                    <VacancyPrintApplicants vacancy={row} />
                     {/* {<PrimaryButton
                         className="px-2 py-1 text-white bg-red-500 rounded hover:bg-red-600"
                         onClick={() => handleDelete(row.id)}  

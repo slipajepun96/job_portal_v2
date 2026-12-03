@@ -16,6 +16,7 @@
         .num { width: 30px; text-align: center; }
         .date { width: 110px; }
         .check { width: 40px; text-align: center; }
+        .score { width: 60px; text-align: center; }
         .box { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; }
         .name { font-weight: bold; text-transform: uppercase; }
         .ic { font-size: 11px; margin-top: 2px; }
@@ -34,6 +35,9 @@
                 <th class="num">Bil.</th>
                 <th>Nama / No. Kad Pengenalan</th>
                 <th class="date">Tarikh Permohonan</th>
+                @if ($showScore)
+                    <th class="score">Skor AI</th>
+                @endif
                 <th class="check"></th>
             </tr>
         </thead>
@@ -46,11 +50,14 @@
                         <div class="ic">{{ $applicant['ic_number'] }}</div>
                     </td>
                     <td class="date">{{ $applicant['applied_at']?->format('d/m/Y') }}</td>
+                    @if ($showScore)
+                        <td class="score">{{ $applicant['score'] ?? '-' }}</td>
+                    @endif
                     <td class="check"><span class="box"></span></td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="empty">Tiada pemohon.</td>
+                    <td colspan="{{ $showScore ? 5 : 4 }}" class="empty">Tiada pemohon.</td>
                 </tr>
             @endforelse
         </tbody>
